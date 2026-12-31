@@ -1,6 +1,37 @@
+<div align="center">
+
 # Knowledge Management System
 
-> An Obsidian vault kit for LLM-powered knowledge bases — built on Andrej Karpathy's wiki framework, extended for domain experts who need their own thinking to stay sovereign.
+**An Obsidian vault kit for LLM-powered knowledge bases — built on Andrej Karpathy's wiki framework, extended for domain experts who need their own thinking to stay sovereign.**
+
+[![tests](https://github.com/alanvaa06/Knowledge-Management-System/actions/workflows/test.yml/badge.svg)](https://github.com/alanvaa06/Knowledge-Management-System/actions/workflows/test.yml)
+[![License: MIT](https://img.shields.io/badge/license-MIT-green.svg)](LICENSE)
+[![Claude Code](https://img.shields.io/badge/built%20for-Claude%20Code-d97757)](https://code.claude.com/docs)
+[![Obsidian](https://img.shields.io/badge/vault-Obsidian-7c3aed?logo=obsidian&logoColor=white)](https://obsidian.md)
+![Platforms](https://img.shields.io/badge/platforms-macOS%20%7C%20Linux%20%7C%20Windows-lightgrey)
+
+[Quick start](#quick-start) · [Architecture](#architecture) · [Workflows](#workflows) · [Install](#install) · [Tests](#tests)
+
+</div>
+
+```mermaid
+flowchart LR
+    raw["raw/<br/>sources inbox"] -->|"/compile<br/>plan → your approval"| wiki["wiki/<br/>compiled knowledge"]
+    wiki -->|"only when you ask"| output["output/<br/>artifacts"]
+    notes["notes/<br/>your voice"] -.->|"cited and backlinked,<br/>never compiled"| wiki
+    wiki --> answer(("answer<br/>in chat"))
+    private["notes/private/"] -.->|"query time only"| answer
+```
+
+## Quick start
+
+```bash
+git clone https://github.com/alanvaa06/Knowledge-Management-System.git ~/tools/knowledge-management-system
+cd /path/to/new-vault
+bash ~/tools/knowledge-management-system/install.sh   # or install.ps1 on Windows
+```
+
+Then open the vault in Claude Code and run `/vault-init`. Full details, including PowerShell and re-runs, are under [Install](#install).
 
 ## The framework
 
@@ -56,6 +87,20 @@ The wall stays intact. Private synthesis informs the answer; the answer stays in
 
 The kit ships with six vault-scoped slash commands and two skills, all loaded after install:
 
+| Command / skill | What it does | What it writes |
+|---|---|---|
+| `/vault-init` | One-time interview that tailors `CLAUDE.md` to you | `CLAUDE.md`, `wiki/_master-index.md` |
+| `/compile` | Turns pending sources in `raw/` into wiki articles, after you approve the plan | `wiki/` articles, `_master-index.md`, one `_log.md` entry |
+| `/audit` · `/audit deep` | Read-only review of `wiki/`: links, duplicates, tag drift; `deep` adds contradictions, stale claims, orphans | One `_log.md` entry (fixes run as a separate approved pass) |
+| `/refine <path>` | Voice-preserving editor pass on a `notes/` file | That note, only after you see the diff |
+| `/refresh-index` | Rebuilds the master index from scratch | `_master-index.md`, one `_log.md` entry, after a diff |
+| `/teach <topic>` | Multi-session Socratic tutor grounded in the wiki | `output/teach/<topic>/` |
+| `teach-notebook` skill | One interactive HTML notebook per `/teach` topic | `output/teach/<topic>/notebook.html` |
+| `vault-query` skill | Answers questions from the vault, citing every source | Nothing by default — the answer stays in chat |
+
+<details>
+<summary><b>Full behavior of each command</b></summary>
+
 - **`/vault-init`** — one-time interview that tailors `CLAUDE.md` to you (your name, domains, tag policy, voice).
 - **`/compile`** — process `raw/` into `wiki/`. A source is pending until some article lists it in its `Source` frontmatter, so compiled files can be deleted from `raw/` without being recompiled or breaking anything; `Source` stays as the provenance record. Plan-and-confirm: lists what it will write and which existing claims the new source contradicts, waits for explicit approval, then writes only the wiki articles, marks superseded claims with a `> [!warning] Superseded` callout, updates `_master-index.md`, and appends one `_log.md` entry.
 - **`/audit`** — read-only review of `wiki/`. Surfaces broken wikilinks, duplicates, stale index entries, tag drift. `/audit deep` adds content-level checks: contradictions between articles, stale claims missing a superseded callout, orphans, data gaps. Reports only — never auto-fixes. The audit pass writes nothing but one `_log.md` entry; fixes you approve run as a separate gated pass and append their own entry.
@@ -64,6 +109,8 @@ The kit ships with six vault-scoped slash commands and two skills, all loaded af
 - **`/teach <topic>`** — multi-session Socratic tutor grounded in the wiki. New topic starts with a short mission interview and a diagnostic that places the user on a skill map (levels 0-5, tracked in `progress.md`); lessons run as one-question-at-a-time dialogue with strict, evidence-based level changes and spaced review; each session writes one lesson to `output/teach/<topic>/sessions/` (quiz answers folded under each question) and tracks progress in `progress.md`. Cites wiki articles, never touches `wiki/` or `notes/`. Ends by updating the topic's notebook.
 - **`teach-notebook` skill** — turns a `/teach` topic into one interactive HTML notebook (`output/teach/<topic>/notebook.html`): a tab per session, quiz answers to reveal, an optional hands-on widget per session. A bash/PowerShell script rebuilds it from the session files every time; inside Claude it is published as an Artifact and republished to the same URL, elsewhere you open the file in a browser.
 - **`vault-query` skill** — auto-fires when you ask the vault a question. Walks `_master-index.md` and wikilinks before answering, cites every source, defaults to chat output.
+
+</details>
 
 All commands live inside `<vault>/.claude/` after install — they exist only inside vaults that ran the kit. No global pollution, no name collisions.
 
@@ -125,4 +172,4 @@ Both renderers, and both notebook assemblers, are checked against shared fixture
 
 ## License
 
-MIT — see `LICENSE`.
+MIT — see [`LICENSE`](LICENSE).
